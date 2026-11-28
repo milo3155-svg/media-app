@@ -357,4 +357,163 @@ class _TokenGateScreenState extends State<TokenGateScreen> {
                   style: const TextStyle(color: Colors.white, fontSize: 18, letterSpacing: 2),
                   decoration: InputDecoration(
                     hintText: 'TKN-XXXX',
-                    hintStyle: const TextStyle(color: Colors
+                   hintStyle: const TextStyle(color: Colors.white24),
+                    filled: true,
+                    fillColor: const Color(0xFF1A1A1A),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: color),
+                    ),
+                  ),
+                  onSubmitted: (_) => _activateToken(),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Checkbox(
+                      value: _acceptedTerms,
+                      activeColor: color,
+                      checkColor: Colors.black,
+                      onChanged: (v) => setState(() => _acceptedTerms = v ?? false),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => _showTermsDialog(color),
+                        child: Text.rich(
+                          TextSpan(
+                            text: 'Acepto los ',
+                            style: const TextStyle(color: Colors.white70, fontSize: 12),
+                            children: [
+                              TextSpan(
+                                text: 'Términos y Condiciones',
+                                style: TextStyle(
+                                  color: color,
+                                  fontWeight: FontWeight.bold,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_errorText != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_errorText!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent, fontSize: 13)),
+                ],
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: color,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: _isValidating ? null : _activateToken,
+                    child: _isValidating
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2.5))
+                        : const Text('ACTIVAR ACCESO', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white24),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.chat, size: 18, color: Colors.greenAccent),
+                    label: const Text('Solicitar acceso por WhatsApp'),
+                    onPressed: () => openSupportWhatsApp('Hola, quiero solicitar un token de acceso para la app de Música.'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  icon: Icon(Icons.card_giftcard, size: 18, color: color),
+                  label: Text('Me recomendó un amigo', style: TextStyle(color: color)),
+                  onPressed: () => _showReferralDialog(color),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Color>(
+      valueListenable: appColor,
+      builder: (context, color, _) {
+        if (_savedToken == null || _savedToken!.isEmpty) {
+          return _buildLoginScreen(color);
+        }
+
+        return StreamBuilder(
+          stream: FirebaseFirestore.instance.collection('tokens').doc(_savedToken).snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+              return Scaffold(
+                backgroundColor: const Color(0xFF0D0D0D),
+                body: Center(child: CircularProgressIndicator(color: color)),
+              );
+            }
+
+            if (snapshot.hasError) {
+              return _buildLoginScreen(color);
+            }
+
+            final doc = snapshot.data;
+            if (doc == null || !doc.exists) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _logoutToken('Acceso revocado desde la Mesa de Control.');
+              });
+              return _buildLoginScreen(color);
+            }
+
+            final data = doc.data() ?? {};
+            if (data['musica'] != true) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _logoutToken('Permiso de Música desactivado.');
+              });
+              return _buildLoginScreen(color);
+            }
+
+            if (_isExpired(data)) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _logoutToken('Tu suscripción ha expirado.');
+              });
+              return _buildLoginScreen(color);
+            }
+
+            final boundDevice = data['deviceId']?.toString().trim() ?? '';
+            if (boundDevice.isNotEmpty && _deviceId != null && boundDevice != _deviceId) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _logoutToken('Este token está vinculado a otro dispositivo.');
+              });
+              return _buildLoginScreen(color);
+            }
+
+            final remDays = _calculateRemainingDays(data);
+            if (remainingDaysNotifier.value != remDays) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                remainingDaysNotifier.value = remDays;
+              });
+            }
+            canDownloadNotifier.value = data['descargas'] == true;
+            return const MainNavigationScreen();
+          },
+        );
+      },
+    );
+  }
+}
