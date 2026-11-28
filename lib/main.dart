@@ -74,6 +74,10 @@ Widget buildSafeThumb(String? url, {double? width, required double height, doubl
 
     await Hive.initFlutter();
     await Hive.openBox('auth');
+    final savedColor = Hive.box('auth').get('theme_color');
+    if (savedColor is int) {
+      appColor.value = Color(savedColor);
+    }
     await Hive.openBox('favorites');
     await Hive.openBox('history');
     await Hive.openBox('search_history');
@@ -692,6 +696,15 @@ class SettingsTab extends StatelessWidget {
   const SettingsTab({super.key});
 
   static const String _appsCatalogUrl = 'https://milo3155-svg.github.io';
+  static const List<Color> _themeColors = [
+    Colors.cyanAccent,
+    Colors.greenAccent,
+    Colors.purpleAccent,
+    Colors.orangeAccent,
+    Colors.pinkAccent,
+    Colors.amberAccent,
+    Colors.lightBlueAccent,
+  ];
 
   void _showQrDialog(BuildContext context, String token, Color color) {
     showDialog(
@@ -725,11 +738,101 @@ class SettingsTab extends StatelessWidget {
           ],
         ),
         actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.share, size: 18, color: Colors.greenAccent),
+            label: const Text('Enviar enlace', style: TextStyle(color: Colors.greenAccent)),
+            onPressed: () {
+              Navigator.pop(ctx);
+              Share.share(
+                'Descarga la app de Música aquí: $_appsCatalogUrl\nUsa mi código de referido al pedir tu acceso: TKN-$token',
+              );
+            },
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text('Cerrar', style: TextStyle(color: color)),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showHelpDialog(BuildContext context, String token, Color color) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF141414),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.9,
+        builder: (_, scrollCtrl) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text(
+              'Centro de Ayuda',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            const ExpansionTile(
+              iconColor: Colors.white70,
+              collapsedIconColor: Colors.white70,
+              title: Text('La música se pausa al apagar la pantalla', style: TextStyle(color: Colors.white, fontSize: 14)),
+              childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              children: [
+                Text(
+                  'Algunos teléfonos cierran apps en segundo plano para ahorrar batería. Quita la restricción para esta app:\n\n'
+                  '• Xiaomi / Redmi / POCO: Ajustes > Aplicaciones > Administrar aplicaciones > Spotify Killer VIP > Ahorro de batería > Sin restricciones.\n\n'
+                  '• Samsung: Ajustes > Aplicaciones > Spotify Killer VIP > Batería > No restringido.\n\n'
+                  '• Motorola / Pixel: Ajustes > Apps > Spotify Killer VIP > Uso de batería de la app > Sin restricciones.\n\n'
+                  '• Huawei / Honor: Ajustes > Batería > Inicio de aplicaciones > desactiva "Gestionar automáticamente" en esta app.',
+                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+                ),
+              ],
+            ),
+            const ExpansionTile(
+              iconColor: Colors.white70,
+              collapsedIconColor: Colors.white70,
+              title: Text('Cambié de celular / Dispositivo no autorizado', style: TextStyle(color: Colors.white, fontSize: 14)),
+              childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              children: [
+                Text(
+                  'Cada token se vincula automáticamente a un solo teléfono. Si cambiaste de equipo o formateaste tu celular, escríbenos por WhatsApp con tu token para liberar el acceso.',
+                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+                ),
+              ],
+            ),
+            const ExpansionTile(
+              iconColor: Colors.white70,
+              collapsedIconColor: Colors.white70,
+              title: Text('¿Cómo funcionan las descargas?', style: TextStyle(color: Colors.white, fontSize: 14)),
+              childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              children: [
+                Text(
+                  'Las descargas offline son un beneficio adicional de pago único. Las canciones descargadas se reproducen únicamente dentro de la app mientras tu plan esté activo.',
+                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: const Icon(Icons.chat, size: 18),
+              label: const Text('Contactar soporte por WhatsApp', style: TextStyle(fontWeight: FontWeight.bold)),
+              onPressed: () {
+                Navigator.pop(ctx);
+                openSupportWhatsApp('Hola, necesito ayuda con la app de Música. Mi token es: TKN-$token');
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -743,8 +846,44 @@ class SettingsTab extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('🎨 Ajustes', style: TextStyle(fontWeight: FontWeight.bold)), backgroundColor: Colors.transparent),
           body: ListView(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
             children: [
+              ValueListenableBuilder<String?>(
+                valueListenable: remoteVersionNotifier,
+                builder: (context, remoteVer, _) {
+                  if (remoteVer == null || remoteVer.isEmpty || remoteVer == appCurrentVersion) {
+                    return const SizedBox.shrink();
+                  }
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: color),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.system_update, color: color),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Nueva versión disponible (v$remoteVer)', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                              const Text('Actualiza para recibir las últimas mejoras.', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => launchUrl(Uri.parse(updateUrlNotifier.value), mode: LaunchMode.externalApplication),
+                          child: Text('Actualizar', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -752,25 +891,63 @@ class SettingsTab extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: color.withOpacity(0.4)),
                 ),
-                child: Row(
+                child: Column(
                   children: [
-                    Icon(Icons.vpn_key, color: color),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Tu Token Activo', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                          Text('TKN-$token', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                        ],
-                      ),
+                    Row(
+                      children: [
+                        Icon(Icons.vpn_key, color: color),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Tu Token Activo', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                              Text('TKN-$token', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.copy, color: Colors.white70),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: 'TKN-$token'));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: const Text('Token copiado'), backgroundColor: color, duration: const Duration(seconds: 1)),
+                            );
+                          },
+                        ),
+                      ],
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.copy, color: Colors.white70),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: 'TKN-$token'));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: const Text('Token copiado'), backgroundColor: color, duration: const Duration(seconds: 1)),
+                    ValueListenableBuilder<int?>(
+                      valueListenable: remainingDaysNotifier,
+                      builder: (context, days, _) {
+                        if (days == null) return const SizedBox.shrink();
+                        final isLow = days <= 3;
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                days == 1 ? 'Te queda 1 día de acceso' : 'Te quedan $days días de acceso',
+                                style: TextStyle(
+                                  color: isLow ? Colors.orangeAccent : Colors.white70,
+                                  fontWeight: isLow ? FontWeight.bold : FontWeight.normal,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              if (isLow)
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.orangeAccent,
+                                    foregroundColor: Colors.black,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    minimumSize: Size.zero,
+                                  ),
+                                  onPressed: () => openSupportWhatsApp('Hola, quiero renovar mi acceso para el token: TKN-$token'),
+                                  child: const Text('Renovar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                ),
+                            ],
+                          ),
                         );
                       },
                     ),
@@ -778,6 +955,33 @@ class SettingsTab extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              const Text('Color del tema', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                children: _themeColors.map((c) {
+                  final selected = c.value == color.value;
+                  return GestureDetector(
+                    onTap: () {
+                      appColor.value = c;
+                      Hive.box('auth').put('theme_color', c.value);
+                    },
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        border: selected ? Border.all(color: Colors.white, width: 3) : null,
+                      ),
+                      child: selected ? const Icon(Icons.check, color: Colors.black, size: 18) : null,
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              const Divider(color: Colors.white12),
               ListTile(
                 leading: Icon(Icons.qr_code_2, color: color),
                 title: const Text('Compartir por Código QR', style: TextStyle(color: Colors.white)),
@@ -792,7 +996,13 @@ class SettingsTab extends StatelessWidget {
                   '¿Aburrido de pagar de más por música? Prueba esta app sin comerciales y cambios ilimitados desde \$1.20/día.\n\nDescárgala aquí: $_appsCatalogUrl\nUsa mi código de referido al pedir tu acceso: TKN-$token',
                 ),
               ),
-            // OCULTO v1.0: Conoce nuestras apps
+              ListTile(
+                leading: Icon(Icons.help_outline, color: color),
+                title: const Text('Centro de Ayuda', style: TextStyle(color: Colors.white)),
+                subtitle: const Text('Guía de batería por marca y soporte', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                onTap: () => _showHelpDialog(context, token, color),
+              ),
+              // OCULTO v1.0: Conoce nuestras apps
             ],
           ),
         );
