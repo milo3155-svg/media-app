@@ -300,6 +300,93 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     }
   }
 
+  void cancelQueueFill() {
+    _queueFillId++;
+  }
+
+  Future<void> populateRelatedQueue(MediaItem seed, {int targetCount = 20}) async {
+    final fillId = ++_queueFillId;
+    final bool isLongTrack = (seed.duration?.inMinutes ?? 0) >= 12;
+    final seenIds = <String>{seed.id};
+    final seenNormalizedTitles = <String>{_normalizeText(seed.title)};
+    final artistWords = _extractWords(seed.artist ?? '');
+    final seenTitleSets = <Set<String>>[
+      _extractWords(seed.title, ignore: artistWords),
+    ];
+    final added = <MediaItem>[];
+
+    void tryAdd(MediaItem candidate, {required bool strictDuration, bool requirePodcastContext = false}) {
+      if (added.length >= targetCount) return;
+      if (seenIds.contains(candidate.id)) return;
+      if (!_isValidDuration(candidate.duration, isLongTrack: isLongTrack, strict: strictDuration)) return;
+      if (requirePodcastContext && !_matchesPodcastContext(candidate, seed)) return;
+      if (_isCloneOfAny(candidate.title, seenTitleSets, artistWords, seenNormalizedTitles, isLongTrack: isLongTrack)) {
+        return;
+      }
+      seenIds.add(candidate.id);
+      seenNormalizedTitles.add(_normalizeText(candidate.title));
+      seenTitleSets.add(_extractWords(candidate.title, ignore: artistWords));
+      added.add(candidate);
+    }
+
+    try {
+      try {
+        final currentVideo = await _yt.videos.get(seed.id).timeout(const Duration(seconds: 6));
+        if (fillId != _queueFillId || mediaItem.value == null) return;
+        final relatedVideos = await _yt.videos.getRelatedVideos(currentVideo).timeout(const Duration(seconds: 6));
+        if (fillId != _queueFillId || mediaItem.value == null) return;
+        if (relatedVideos != null) {
+          for (final v in relatedVideos) {
+            if (added.length >= targetCount) break;
+            final cand = MediaItem(
+              id: v.id.value,
+              title: v.title,
+              artist: v.author,
+              duration: v.duration,
+              artUri: Uri.parse(v.thumbnails.highResUrl),
+            );
+            tryAdd(cand, strictDuration: true, requirePodcastContext: isLongTrack);
+          }
+        }
+      } catch (_) {}
+
+      if (fillId != _queueFillId || mediaItem.value == null) return;
+
+      final seedArtist = (seed.artist ?? '').trim();
+      final queries = isLongTrack
+          ? <String>[
+              _extractShowPrefix(seed.title),
+              if (seedArtist.isNotEmpty) seedArtist,
+            ]
+          : <String>[
+              if (seedArtist.isNotEmpty) '$seedArtist éxitos',
+              '${seed.title} mix',
+              if (seedArtist.isNotEmpty) seedArtist,
+            ];
+
+      for (final q in queries) {
+        if (added.length >= targetCount || fillId != _queueFillId || mediaItem.value == null) break;
+        final trimmed = q.trim();
+        if (trimmed.isEmpty) continue;
+        final results = await _searchYoutubeDirect(trimmed);
+        if (fillId != _queueFillId || mediaItem.value == null) return;
+        for (final item in results) {
+          if (added.length >= targetCount) break;
+          tryAdd(item, strictDuration: true, requirePodcastContext: isLongTrack);
+        }
+      }
+
+      if (added.isEmpty || fillId != _queueFillId || mediaItem.value == null) return;
+
+      final currentQueue = List<MediaItem>.from(queue.value);
+      final existingIds = currentQueue.map((e) => e.id).toSet();
+      final toAppend = added.where((e) => !existingIds.contains(e.id)).toList();
+      if (toAppend.isNotEmpty && fillId == _queueFillId && mediaItem.value != null) {
+        currentQueue.addAll(toAppend);
+        await updateQueue(currentQueue);
+      }
+    } catch (_) {}
+  }
   void _onTrackFinished() {
     if (_isTransitioning || _isExtracting) return;
     if (loopMode.value == LoopMode.one) {
