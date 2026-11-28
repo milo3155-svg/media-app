@@ -570,12 +570,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   onTap: () => _selectSection('downloads'),
                 ),
                 const Divider(color: Colors.white12),
+                // OCULTO v1.0: Deportes (reactivar en próxima fase)
                 ListTile(
-                  leading: Icon(Icons.sports_soccer, color: _activeSection == 'sports' ? color : Colors.white70),
-                  title: Text('Deportes', style: TextStyle(color: _activeSection == 'sports' ? color : Colors.white)),
-                  selected: _activeSection == 'sports',
+                  leading: Icon(Icons.settings, color: _activeSection == 'settings' ? color : Colors.white70),
+                  title: Text('Ajustes', style: TextStyle(color: _activeSection == 'settings' ? color : Colors.white)),
+                  selected: _activeSection == 'settings',
                   selectedTileColor: color.withOpacity(0.12),
-                  onTap: () => _selectSection('sports'),
+                  onTap: () => _selectSection('settings'),
                 ),
                 ListTile(
                   leading: Icon(Icons.settings, color: _activeSection == 'settings' ? color : Colors.white70),
@@ -791,13 +792,7 @@ class SettingsTab extends StatelessWidget {
                   '¿Aburrido de pagar de más por música? Prueba esta app sin comerciales y cambios ilimitados desde \$1.20/día.\n\nDescárgala aquí: $_appsCatalogUrl\nUsa mi código de referido al pedir tu acceso: TKN-$token',
                 ),
               ),
-              const Divider(color: Colors.white12),
-              ListTile(
-                leading: Icon(Icons.apps, color: color),
-                title: const Text('Conoce nuestras apps', style: TextStyle(color: Colors.white)),
-                subtitle: const Text('Videos y catálogo de apps disponibles', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                onTap: () => launchUrl(Uri.parse(_appsCatalogUrl), mode: LaunchMode.externalApplication),
-              ),
+            // OCULTO v1.0: Conoce nuestras apps
             ],
           ),
         );
