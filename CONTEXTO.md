@@ -1,13 +1,14 @@
-# CONTEXTO DEL PROYECTO — media-app (Spotify Killer VIP)
+# CONTEXTO DEL PROYECTO — media-app (Apex VIP)
 
 ## 1. Arquitectura y Entorno
-* **App cliente:** `media-app` (Flutter, compilación vía GitHub Actions `flutter build apk --release`).
+* **App cliente:** `media-app` (Flutter, compilación vía GitHub Actions con `flutter build apk --release`).
+* **Firma y CI/CD:** Keystore `apex-release.jks` convertido a Base64 en el secreto `KEYSTORE_BASE64` de GitHub Actions. Si cambia el certificado de firma respecto a una versión previa instalada, se debe desinstalar antes de instalar el nuevo APK.
 * **Panel administrador:** `the-apex-admin` (Mesa de Control).
 * **Base de datos en tiempo real:** Firebase / Cloud Firestore.
   * Colección: `tokens` (documentos por ID numérico, ej. `9414`).
   * Campos verificados: `musica` (bool), `creado` (Timestamp), `dias` (int).
 * **Almacenamiento local:** Hive (cajas: `auth`, `favorites`, `history`).
-* **Flujo de trabajo:** Edición directa en GitHub y compilación en la nube (usuario sin conocimientos de programación; dar siempre ruta exacta, nombre de archivo y líneas).
+* **Flujo de trabajo:** Edición directa en GitHub y compilación en la nube (dar siempre ruta exacta, nombre de archivo y líneas; evitar tecnicismos innecesarios y explicar cada paso de forma directa).
 
 ## 2. Archivos Clave Verificados
 * `android/app/build.gradle`: Incluye `id "com.google.gms.google-services"` en el bloque `plugins`.
@@ -16,17 +17,19 @@
   * Normaliza tokens (`TKN-XXXX` o `XXXX`).
   * Valida existencia, permiso `musica == true` y expiración (`creado` + `dias`).
   * Escucha cambios en tiempo real mediante `StreamSubscription? _tokenSub` y `StreamBuilder`.
-  * Ejecuta `_logoutToken(reason)` llamando a `await audioHandler.stop()`, borrando `token` de Hive y expulsando a la pantalla de acceso restringido.
+  * Ejecuta `_logoutToken(reason)` llamando a `await audioHandler.stop()`, borrando token de Hive y expulsando a la pantalla de acceso restringido.
+* `lib/services/audio_handler.dart`: Incluye `@override Future<void> stop()` para cortar el audio al instante cuando se revoca el acceso o se apaga `musica`.
+* `docs/index.html` (GitHub Pages): Página web pública para enlaces/QR de invitación, lectura de código de referido en URL, descarga del APK, contacto de activación y Términos y Condiciones.
 
-## 3. Estado Actual (Verificado)
-* [x] Compilación APK en verde en GitHub Actions.
-* [x] Conexión Firebase/Firestore operativa (error `FirebaseOptions` resuelto).
-* [x] Validación de acceso por token al iniciar la app.
-* [x] Kill Switch en tiempo real expulsa a la pantalla **ACCESO RESTRINGIDO** con mensaje rojo al revocar token o apagar `musica`.
-* [x] App enviada a pruebas UAT (reproducción, segundo plano, radio, favoritos, historial, cola, temporizador, color).
+## 3. Estado Verificado
+* Compilación del APK en verde en GitHub Actions y descarga verificada desde `Artifacts`.
+* Instalación limpia verificada en dispositivo tras desinstalar versión previa con firma distinta.
+* Conexión Firebase/Firestore operativa (`FirebaseOptions` resuelto).
+* Validación de acceso por token al iniciar la app y Kill Switch en tiempo real funcionando al desactivar `musica` o revocar el token.
+* Funciones principales probadas en uso real: reproducción, segundo plano, radio, favoritos, historial, cola, temporizador y cambio de color.
 
-## 4. Historial de Resolución Reciente
-* [x] **Kill Switch en tiempo real completado:** Se agregó `StreamSubscription? _tokenSub` en `lib/screens/token_gate_screen.dart` y el método `@override Future<void> stop()` en `lib/services/audio_handler.dart`. Verificado en dispositivo: al desactivar `musica` en la Mesa de Control, el audio se detiene al instante y expulsa a la pantalla de acceso.
-
-## 5. Estado Actual
-* Sin bugs bloqueantes abiertos. En espera de resultados de pruebas UAT.
+## 4. Pendientes Activos y Próximos Pasos
+1. **Página de destino para QR y enlaces:** Publicar `docs/index.html` en GitHub Pages para eliminar los errores 404 al abrir enlaces o escanear QR.
+2. **Limpieza de marca:** Reemplazar todas las apariciones residuales de "Spotify" / "Spotify Killer VIP" por el nombre definitivo de la app.
+3. **Navegación y legales:** Eliminar el elemento `Ajustes` duplicado en el menú lateral y exponer los Términos y Condiciones de forma accesible (en la app y/o en la web).
+4. **Línea para Mesa de Control:** Conseguir un número telefónico adicional (eSIM o línea dedicada) para separar la atención de clientes, pagos manuales y activación de tokens por WhatsApp de la línea personal (registrar número, operador y fecha al obtenerlo).
