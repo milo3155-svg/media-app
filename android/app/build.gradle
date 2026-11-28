@@ -23,6 +23,15 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def releaseStoreFilePath = System.getenv("STORE_FILE")
+def releaseStorePassword = System.getenv("STORE_PASSWORD")
+def releaseKeyPassword = System.getenv("KEY_PASSWORD")
+def releaseKeyAlias = System.getenv("KEY_ALIAS")
+def hasReleaseSigning = releaseStoreFilePath != null && !releaseStoreFilePath.trim().isEmpty() &&
+        releaseStorePassword != null && !releaseStorePassword.trim().isEmpty() &&
+        releaseKeyPassword != null && !releaseKeyPassword.trim().isEmpty() &&
+        releaseKeyAlias != null && !releaseKeyAlias.trim().isEmpty()
+
 android {
     namespace "com.example.media_app"
     compileSdk flutter.compileSdkVersion
@@ -49,12 +58,23 @@ android {
         versionName flutterVersionName
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             shrinkResources false
-        } 
+        }
     }
 }
 
