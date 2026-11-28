@@ -44,7 +44,7 @@ jobs:
 
       - name: Compilar el APK
         env:
-          STORE_FILE: android/app/apex-release.jks
+          STORE_FILE: apex-release.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
