@@ -219,7 +219,32 @@ class _TokenGateScreenState extends State<TokenGateScreen> {
       if (mounted) setState(() => _isValidating = false);
     }
   }
+void _saveOfflineCache(Map<String, dynamic> data) {
+    DateTime? expira;
+    final expiraTs = data['expira'];
+    if (expiraTs is Timestamp) {
+      expira = expiraTs.toDate();
+    } else {
+      final creado = data['creado'];
+      final dias = data['dias'];
+      if (creado is Timestamp && dias is int && dias > 0) {
+        expira = creado.toDate().add(Duration(days: dias));
+      }
+    }
+    if (expira != null) {
+      _authBox.put('expira_ms', expira.millisecondsSinceEpoch);
+    }
+    _authBox.put('can_download', data['descargas'] == true);
+  }
 
+  bool _canUseOffline() {
+    final expiraMs = _authBox.get('expira_ms');
+    if (expiraMs is int) {
+      return DateTime.now().millisecondsSinceEpoch < expiraMs;
+    }
+    return true;
+  }
+  
   Future<void> _logoutToken(String reason) async {
     await audioHandler.stop();
     await _authBox.delete('token');
