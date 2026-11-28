@@ -11,10 +11,12 @@ import 'download_service.dart';
 
 Future<void> globalPlay(MediaItem item, MyAudioHandler handler) async {
   await handler.updateQueue([item]);
+  unawaited(handler.populateRelatedQueue(item, targetCount: 20));
   await handler.playMediaItem(item);
 }
 
 Future<void> globalPlayQueue(List<MediaItem> items, int startIndex, MyAudioHandler handler) async {
+  handler.cancelQueueFill();
   await handler.updateQueue(items);
   await handler.playMediaItem(items[startIndex]);
 }
@@ -27,7 +29,7 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   bool _isTransitioning = false;
   bool _isExtracting = false;
   int _playRequestId = 0;
-
+  int _queueFillId = 0;
   List<dynamic> _sponsorSegments = [];
   DateTime _lastSponsorSkip = DateTime.fromMillisecondsSinceEpoch(0);
 
