@@ -33,3 +33,14 @@
 2. **Limpieza de marca:** Reemplazar todas las apariciones residuales de "Spotify" / "Apex VIP" por el nombre definitivo de la app.
 3. **Navegación y legales:** Eliminar el elemento `Ajustes` duplicado en el menú lateral y exponer los Términos y Condiciones de forma accesible (en la app y/o en la web).
 4. **Línea para Mesa de Control:** Conseguir un número telefónico adicional (eSIM o línea dedicada) para separar la atención de clientes, pagos manuales y activación de tokens por WhatsApp de la línea personal (registrar número, operador y fecha al obtenerlo).
+
+5. 1. **User Intent**: Finalizar y lanzar el APK "Apex VIP" (v1.1.0), corrigiendo el 404 del QR y enlace de compartir en Ajustes.
+2. **Key Information**:
+   - Repositorio / ruta web: `https://milo3155-svg.github.io/media-app/` (con código de referido activo de ejemplo `TKN-5928`).
+   - Archivos clave: `lib/screens/token_gate_screen.dart` y `lib/main.dart`.
+   - Workflow de compilación: `Compilador Apex (Android)` (también corre `pages build and deployment` en `main`).
+3. **Progress**:
+   - `token_gate_screen.dart` limpio con versión `1.1.0`, `remoteVersionNotifier` y `updateUrlNotifier` apuntando a `https://milo3155-svg.github.io/media-app/`.
+   - Errores de llaves y `Drawer` en `lib/main.dart` resueltos; `Compilador Apex (Android)` compiló en verde.
+   - Validado en teléfono: Términos y Condiciones abren en la web y la reproducción de pista descargada funciona en modo avión.
+4. **Active Context**: Pendiente ubicar y unificar la URL del QR y del botón de compartir en Ajustes hacia `https://milo3155-svg.github.io/media-app/` para eliminar el 404 y volver a compilar el APK.
