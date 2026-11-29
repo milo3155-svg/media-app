@@ -30,6 +30,6 @@
 
 ## 4. Pendientes Activos y Próximos Pasos
 1. **Página de destino para QR y enlaces:** Publicar `docs/index.html` en GitHub Pages para eliminar los errores 404 al abrir enlaces o escanear QR.
-2. **Limpieza de marca:** Reemplazar todas las apariciones residuales de "Spotify" / "Spotify Killer VIP" por el nombre definitivo de la app.
+2. **Limpieza de marca:** Reemplazar todas las apariciones residuales de "Spotify" / "Apex VIP" por el nombre definitivo de la app.
 3. **Navegación y legales:** Eliminar el elemento `Ajustes` duplicado en el menú lateral y exponer los Términos y Condiciones de forma accesible (en la app y/o en la web).
 4. **Línea para Mesa de Control:** Conseguir un número telefónico adicional (eSIM o línea dedicada) para separar la atención de clientes, pagos manuales y activación de tokens por WhatsApp de la línea personal (registrar número, operador y fecha al obtenerlo).
