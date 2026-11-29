@@ -728,7 +728,7 @@ class SportsTab extends StatelessWidget {
 class SettingsTab extends StatelessWidget {
   const SettingsTab({super.key});
 
-  static const String _appsCatalogUrl = 'https://milo3155-svg.github.io';
+  static const String _appsCatalogUrl = 'https://milo3155-svg.github.io/media-app/';
   static const List<Color> _themeColors = [
     Colors.cyanAccent,
     Colors.greenAccent,
