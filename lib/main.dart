@@ -582,45 +582,46 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   selectedTileColor: color.withOpacity(0.12),
                   onTap: () => _selectSection('settings'),
                 ),
-                ListTile(
-  leading: const Icon(Icons.description_outlined, color: Colors.white70),
-  title: const Text(
-    'Términos y Condiciones',
-    style: TextStyle(color: Colors.white),
-  ),
-  onTap: () async {
-    final uri = Uri.parse('https://milo3155-svg.github.io/media-app/#terminos');
-    try {
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened && context.mounted) {
-        showDialog(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: const Color(0xFF1A1A1A),
-            title: const Text('Términos y Condiciones', style: TextStyle(color: Colors.white)),
-            content: const SingleChildScrollView(
-              child: Text(
-                'El acceso a Apex VIP es personal, por tiempo definido, vinculado a un dispositivo y sujeto a disponibilidad de fuentes externas.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cerrar', style: TextStyle(color: Colors.cyanAccent)),
-              ),
-            ],
-          ),
-        );
-      }
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo abrir el enlace de Términos y Condiciones.')),
-        );
-      }
-    }
-  },
+  ListTile(
+                  leading: const Icon(Icons.description_outlined, color: Colors.white70),
+                  title: const Text(
+                    'Términos y Condiciones',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: () async {
+                    final uri = Uri.parse('https://milo3155-svg.github.io/media-app/#terminos');
+                    try {
+                      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      if (!opened && context.mounted) {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: const Color(0xFF1A1A1A),
+                            title: const Text('Términos y Condiciones', style: TextStyle(color: Colors.white)),
+                            content: const SingleChildScrollView(
+                              child: Text(
+                                'El acceso a Apex VIP es personal, por tiempo definido, vinculado a un dispositivo y sujeto a disponibilidad de fuentes externas.',
+                                style: TextStyle(color: Colors.white70, fontSize: 13),
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text('Cerrar', style: TextStyle(color: Colors.cyanAccent)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('No se pudo abrir el enlace de Términos y Condiciones.')),
+                        );
+                      }
+                    }
+                  },
+                ),
   },
 ),
               ],
