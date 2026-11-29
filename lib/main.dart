@@ -755,6 +755,10 @@ class SettingsTab extends StatelessWidget {
                 data: _appsCatalogUrl,
                 version: QrVersions.auto,
                 size: 200,
+                embeddedImage: const AssetImage('assets/ojo_pirata.png'),
+                    embeddedImageStyle: const QrEmbeddedImageStyle(
+                      size: Size(44, 44),
+                    ),
               ),
             ),
             const SizedBox(height: 12),
