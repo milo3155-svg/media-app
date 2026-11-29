@@ -582,13 +582,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   selectedTileColor: color.withOpacity(0.12),
                   onTap: () => _selectSection('settings'),
                 ),
-                ListTile(
-                  leading: Icon(Icons.settings, color: _activeSection == 'settings' ? color : Colors.white70),
-                  title: Text('Ajustes', style: TextStyle(color: _activeSection == 'settings' ? color : Colors.white)),
-                  selected: _activeSection == 'settings',
-                  selectedTileColor: color.withOpacity(0.12),
-                  onTap: () => _selectSection('settings'),
-                ),
               ],
             ),
           ),
