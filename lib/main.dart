@@ -91,7 +91,7 @@ Widget buildSafeThumb(String? url, {double? width, required double height, doubl
       builder: () => MyAudioHandler(),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.example.media_app.audio_master_v62',
-        androidNotificationChannelName: 'Spotify Killer VIP',
+        androidNotificationChannelName: 'Apex VIP',
         androidNotificationOngoing: false,
         androidShowNotificationBadge: true,
         androidStopForegroundOnPause: false,
@@ -400,7 +400,7 @@ class MediaApp extends StatelessWidget {
       valueListenable: appColor,
       builder: (context, color, _) {
         return MaterialApp(
-          title: 'Spotify Killer VIP',
+          title: 'Apex VIP',
           debugShowCheckedModeBanner: false,
           theme: ThemeData.dark().copyWith(
             scaffoldBackgroundColor: const Color(0xFF0D0D0D),
@@ -538,7 +538,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       ConspiracyLogo(size: 52, color: color),
                       const SizedBox(height: 10),
                       const Text(
-                        'Spotify Killer VIP',
+                        'Apex VIP',
                         style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       const Text('v1.1.0', style: TextStyle(color: Colors.grey, fontSize: 12)),
@@ -785,9 +785,9 @@ class SettingsTab extends StatelessWidget {
               children: [
                 Text(
                   'Algunos teléfonos cierran apps en segundo plano para ahorrar batería. Quita la restricción para esta app:\n\n'
-                  '• Xiaomi / Redmi / POCO: Ajustes > Aplicaciones > Administrar aplicaciones > Spotify Killer VIP > Ahorro de batería > Sin restricciones.\n\n'
-                  '• Samsung: Ajustes > Aplicaciones > Spotify Killer VIP > Batería > No restringido.\n\n'
-                  '• Motorola / Pixel: Ajustes > Apps > Spotify Killer VIP > Uso de batería de la app > Sin restricciones.\n\n'
+                  '• Xiaomi / Redmi / POCO: Ajustes > Aplicaciones > Administrar aplicaciones > Apex VIP > Ahorro de batería > Sin restricciones.\n\n'
+                  '• Samsung: Ajustes > Aplicaciones > Apex VIP > Batería > No restringido.\n\n'
+                  '• Motorola / Pixel: Ajustes > Apps > Apex VIP > Uso de batería de la app > Sin restricciones.\n\n'
                   '• Huawei / Honor: Ajustes > Batería > Inicio de aplicaciones > desactiva "Gestionar automáticamente" en esta app.',
                   style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4),
                 ),
