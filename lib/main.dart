@@ -626,7 +626,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 ),
               ],
             ),
-          ),
+          
           body: Stack(
             children: [
               _buildBody(color),
