@@ -1,4 +1,4 @@
-# 🎧 Spotify Killer VIP (Media App)
+# 🎧 Apex VIP (Media App)
 
 Aplicación móvil personalizada de streaming y reproducción de audio construida en Flutter, diseñada para operar de forma independiente con rendimiento optimizado en dispositivos móviles.
 
@@ -22,7 +22,7 @@ Aplicación móvil personalizada de streaming y reproducción de audio construid
 ## 📱 Despliegue
 
 El proyecto está configurado para compilación directa en entornos de integración continua (Codemagic) orientados a la plataforma Android.
-# 🎧 Spotify Killer VIP (Media App)
+# 🎧 Apex VIP (Media App)
 
 Aplicación móvil personalizada de streaming y reproducción de audio construida en Flutter, diseñada para operar de forma independiente con rendimiento optimizado en dispositivos móviles.
 
@@ -128,7 +128,7 @@ Para mantener la independencia de la nube, la app recuerda su estado de acceso u
 
 ### 3. Motor de Descarga Oculta (Ghost Search)
 Cuando un usuario VIP presiona descargar, el sistema utiliza youtube_explode_dart para realizar una búsqueda silenciosa ("Ghost Search") de una fuente de audio segura. Extrae el flujo MP4 de mayor bitrate, lo guarda en el directorio de documentos de la aplicación y lo registra en la OfflineVaultScreen para reproducción 100% sin conexión.
-# Spotify Killer VIP / Proyecto Clandestino 🎵⚡
+# Apex VIP / Proyecto Clandestino 🎵⚡
 
 Aplicación multiplataforma de intercepción, streaming y almacenamiento de audio en alta fidelidad desarrollada en Flutter. Diseñada con un enfoque minimalista, estéticas de neón personalizables y un motor de radio inteligente en segundo plano.
 
