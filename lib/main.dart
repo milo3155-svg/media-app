@@ -582,6 +582,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   selectedTileColor: color.withOpacity(0.12),
                   onTap: () => _selectSection('settings'),
                 ),
+                ListTile(
+  leading: const Icon(Icons.description_outlined, color: Colors.white70),
+  title: const Text(
+    'Términos y Condiciones',
+    style: TextStyle(color: Colors.white),
+  ),
+  onTap: () async {
+    final uri = Uri.parse('https://milo3155-svg.github.io/media-app/#terminos');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  },
+),
               ],
             ),
           ),
