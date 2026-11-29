@@ -130,6 +130,7 @@ class _TokenGateScreenState extends State<TokenGateScreen> {
       }
       canDownloadNotifier.value = data['descargas'] == true;
       remainingDaysNotifier.value = _calculateRemainingDays(data);
+          _saveOfflineCache(data);
     });
   }
 
