@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex VIP - Descarga e Invitación</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --accent: #e91e63;
+      --accent-hover: #ff4081;
+      --text: #ffffff;
+      --muted: #b3b3b3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 440px;
+      width: 100%;
+      background: var(--card);
+      border-radius: 18px;
+      padding: 28px 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(233, 30, 99, 0.15);
+      color: var(--accent);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    p.subtitle { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 22px; }
+    .ref-box {
+      background: #141414;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 22px;
+    }
+    .ref-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .ref-code { font-size: 24px; font-weight: 800; letter-spacing: 2px; color: var(--accent); }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #2c2c2c; color: #fff; }
+    .btn-whatsapp { background: #25D366; color: #111; }
+    .steps {
+      text-align: left;
+      background: #161616;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 20px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .steps h3 { color: #fff; font-size: 14px; margin-bottom: 10px; }
+    .steps ol { padding-left: 18px; line-height: 1.6; }
+    details {
+      text-align: left;
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid #2e2e2e;
+      padding-top: 14px;
+    }
+    summary { cursor: pointer; color: #fff; font-weight: 600; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">ACCESO INVITADO</span>
+    <h1>Apex VIP</h1>
+    <p class="subtitle">Música sin límites y sin anuncios. Descarga la app y activa <strong>5 días gratis</strong> usando el código de invitación.</p>
+
+    <div class="ref-box">
+      <div class="ref-label">CÓDIGO DE INVITACIÓN</div>
+      <div class="ref-code" id="codigo-ref">TKN-5928</div>
+    </div>
+
+    <button class="btn btn-secondary" onclick="copiarCodigo()">Copiar código</button>
+
+    <!-- REEMPLAZA EL ENLACE DE DESCARGA DEL APK ABAJO -->
+    <a class="btn btn-primary" href="https://TU_ENLACE_DE_DESCARGA_APK_AQUI" target="_blank">
+      1. Descargar App (Android APK)
+    </a>
+
+    <!-- REEMPLAZA TU_NUMERO_WHATSAPP (EJ. 5215512345678) -->
+    <a class="btn btn-whatsapp" id="btn-wa" href="#" target="_blank">
+      2. Ya la instalé, activar mis 5 días
+    </a>
+
+    <div class="steps">
+      <h3>¿Cómo instalar?</h3>
+      <ol>
+        <li>Descarga el archivo <strong>APK</strong> con el botón rosa.</li>
+        <li>Ábrelo y permite <em>"Instalar desde orígenes desconocidos"</em> si Android lo solicita.</li>
+        <li>Abre la app, ingresa el código de invitación o solicita tu activación por WhatsApp.</li>
+      </ol>
+    </div>
+
+    <details id="terminos">
+      <summary>Términos y Condiciones de Uso</summary>
+      <p style="line-height: 1.5; margin-top: 6px;">
+        El acceso a Apex VIP funciona mediante tokens personales vinculados al identificador único (Android ID) de un solo dispositivo. La promoción de 5 días gratuitos aplica únicamente para nuevos dispositivos activados mediante un código de referido válido. El uso indebido, distribución no autorizada de credenciales o manipulación de la aplicación resultará en la revocación del acceso sin previo aviso.
+      </p>
+    </details>
+  </div>
+
+  <script>
+    // Número temporal de pruebas (cámbialo aquí cuando tengas el número definitivo)
+    const TELEFONO_SOPORTE = "525610338036";
+
+    // Lee cualquier parámetro ?ref=... o ?code=... o ?token=... de la URL
+    const params = new URLSearchParams(window.location.search);
+    const codigoUrl = params.get("ref") || params.get("code") || params.get("token");
+    const codigoFinal = codigoUrl ? codigoUrl.toUpperCase() : "TKN-5928";
+
+    document.getElementById("codigo-ref").textContent = codigoFinal;
+
+    const mensaje = encodeURIComponent(
+      `Hola, ya instalé Apex VIP y quiero activar mis 5 días gratis con el código de referido: ${codigoFinal}`
+    );
+    document.getElementById("btn-wa").href = `https://wa.me/${TELEFONO_SOPORTE}?text=${mensaje}`;
+
+    function copiarCodigo() {
+      navigator.clipboard.writeText(codigoFinal);
+      alert("Código copiado: " + codigoFinal);
+    }
+
+    // Si entran directo con #terminos, abre los términos automáticamente
+    if (window.location.hash === "#terminos") {
+      document.getElementById("terminos").open = true;
+    }
+  </script>
+</body>
+</html>
