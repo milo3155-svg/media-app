@@ -11,7 +11,7 @@ const String appCurrentVersion = '1.1.0';
 final ValueNotifier<bool> canDownloadNotifier = ValueNotifier<bool>(false);
 final ValueNotifier<String?> activeTokenNotifier = ValueNotifier<String?>(null);
 final ValueNotifier<int?> remainingDaysNotifier = ValueNotifier<int?>(null);
-final ValueNotifier<String> supportWhatsappNotifier = ValueNotifier<String>('525610338036');
+final ValueNotifier<String> supportWhatsappNotifier = ValueNotifier<String>('525654037919');
 final ValueNotifier<String?> remoteVersionNotifier = ValueNotifier<String?>(null);
 final ValueNotifier<String> updateUrlNotifier = ValueNotifier<String>('https://milo3155-svg.github.io/media-app/');
 
