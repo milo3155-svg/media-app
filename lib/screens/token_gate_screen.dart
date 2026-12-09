@@ -130,7 +130,7 @@ class _TokenGateScreenState extends State<TokenGateScreen> {
       }
       canDownloadNotifier.value = data['descargas'] == true;
       remainingDaysNotifier.value = _calculateRemainingDays(data);
-          _saveOfflineCache(data);
+      _saveOfflineCache(data);
     });
   }
 
@@ -210,6 +210,7 @@ class _TokenGateScreenState extends State<TokenGateScreen> {
       canDownloadNotifier.value = data['descargas'] == true;
       activeTokenNotifier.value = token;
       remainingDaysNotifier.value = _calculateRemainingDays(data);
+      _saveOfflineCache(data);
       await _authBox.put('token', token);
       if (!mounted) return;
       setState(() => _savedToken = token);
@@ -220,7 +221,8 @@ class _TokenGateScreenState extends State<TokenGateScreen> {
       if (mounted) setState(() => _isValidating = false);
     }
   }
-void _saveOfflineCache(Map<String, dynamic> data) {
+
+  void _saveOfflineCache(Map<String, dynamic> data) {
     DateTime? expira;
     final expiraTs = data['expira'];
     if (expiraTs is Timestamp) {
@@ -245,10 +247,12 @@ void _saveOfflineCache(Map<String, dynamic> data) {
     }
     return true;
   }
-  
+
   Future<void> _logoutToken(String reason) async {
     await audioHandler.stop();
     await _authBox.delete('token');
+    await _authBox.delete('expira_ms');
+    await _authBox.delete('can_download');
     canDownloadNotifier.value = false;
     activeTokenNotifier.value = null;
     remainingDaysNotifier.value = null;
@@ -317,44 +321,6 @@ void _saveOfflineCache(Map<String, dynamic> data) {
     );
   }
 
-  void _showReferralDialog(Color color) {
-    final refController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
-        title: const Text('Me recomendó un amigo', style: TextStyle(color: Colors.white)),
-        content: TextField(
-          controller: refController,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Token o nombre de tu amigo',
-            hintStyle: const TextStyle(color: Colors.grey),
-            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: color)),
-            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: color)),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar', style: TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () {
-              final ref = refController.text.trim();
-              Navigator.pop(ctx);
-              final msg = ref.isEmpty
-                  ? 'Hola, vengo recomendado por un amigo y quiero solicitar acceso a la app de Música.'
-                  : 'Hola, vengo recomendado por ($ref) y quiero solicitar acceso a la app de Música.';
-              openSupportWhatsApp(msg);
-            },
-            child: Text('Ir a WhatsApp', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildLoginScreen(Color color) {
     return Scaffold(
       backgroundColor: const Color(0xFF0D0D0D),
@@ -383,7 +349,7 @@ void _saveOfflineCache(Map<String, dynamic> data) {
                   style: const TextStyle(color: Colors.white, fontSize: 18, letterSpacing: 2),
                   decoration: InputDecoration(
                     hintText: 'TKN-XXXX',
-                   hintStyle: const TextStyle(color: Colors.white24),
+                    hintStyle: const TextStyle(color: Colors.white24),
                     filled: true,
                     fillColor: const Color(0xFF1A1A1A),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -458,14 +424,8 @@ void _saveOfflineCache(Map<String, dynamic> data) {
                     ),
                     icon: const Icon(Icons.chat, size: 18, color: Colors.greenAccent),
                     label: const Text('Solicitar acceso por WhatsApp'),
-                    onPressed: () => openSupportWhatsApp('Hola, quiero solicitar un token de acceso para la app de Música.'),
+                    onPressed: () => openSupportWhatsApp('Hola, quiero solicitar un token de acceso para Apex VIP.'),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextButton.icon(
-                  icon: Icon(Icons.card_giftcard, size: 18, color: color),
-                  label: Text('Me recomendó un amigo', style: TextStyle(color: color)),
-                  onPressed: () => _showReferralDialog(color),
                 ),
               ],
             ),
@@ -495,6 +455,15 @@ void _saveOfflineCache(Map<String, dynamic> data) {
             }
 
             if (snapshot.hasError) {
+              if (_canUseOffline()) {
+                final cachedDownload = _authBox.get('can_download') == true;
+                if (canDownloadNotifier.value != cachedDownload) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    canDownloadNotifier.value = cachedDownload;
+                  });
+                }
+                return const MainNavigationScreen();
+              }
               return _buildLoginScreen(color);
             }
 
