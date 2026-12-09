@@ -739,7 +739,7 @@ class SettingsTab extends StatelessWidget {
     Colors.lightBlueAccent,
   ];
 
-  void _showQrDialog(BuildContext context, String token, Color color) {
+  void _showQrDialog(BuildContext context, Color color) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -756,19 +756,14 @@ class SettingsTab extends StatelessWidget {
                 version: QrVersions.auto,
                 size: 200,
                 embeddedImage: const AssetImage('assets/ojo_pirata.png'),
-                    embeddedImageStyle: const QrEmbeddedImageStyle(
-                      size: Size(44, 44),
-                    ),
+                embeddedImageStyle: const QrEmbeddedImageStyle(
+                  size: Size(44, 44),
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              'Tu código de referido: TKN-$token',
-              style: TextStyle(color: color, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
             const Text(
-              'Si tu amigo activa su plan con tu código, ganas 5 días gratis.',
+              'Escanea para descargar Apex VIP',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey, fontSize: 12),
             ),
@@ -780,9 +775,7 @@ class SettingsTab extends StatelessWidget {
             label: const Text('Enviar enlace', style: TextStyle(color: Colors.greenAccent)),
             onPressed: () {
               Navigator.pop(ctx);
-              Share.share(
-                'Descarga la app de Música aquí: $_appsCatalogUrl\nUsa mi código de referido al pedir tu acceso: TKN-$token',
-              );
+              Share.share('Descarga Apex VIP aquí: $_appsCatalogUrl');
             },
           ),
           TextButton(
@@ -1023,15 +1016,13 @@ class SettingsTab extends StatelessWidget {
                 leading: Icon(Icons.qr_code_2, color: color),
                 title: const Text('Compartir por Código QR', style: TextStyle(color: Colors.white)),
                 subtitle: const Text('Muestra el QR para descargar la app', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                onTap: () => _showQrDialog(context, token, color),
+                onTap: () => _showQrDialog(context, color),
               ),
               ListTile(
-                leading: const Icon(Icons.card_giftcard, color: Colors.greenAccent),
-                title: const Text('Recomendar a un amigo (+5 días gratis)', style: TextStyle(color: Colors.white)),
-                subtitle: const Text('Envía tu código por WhatsApp o redes', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                onTap: () => Share.share(
-                  '¿Aburrido de pagar de más por música? Prueba esta app sin comerciales y cambios ilimitados desde \$1.20/día.\n\nDescárgala aquí: $_appsCatalogUrl\nUsa mi código de referido al pedir tu acceso: TKN-$token',
-                ),
+                leading: Icon(Icons.share, color: color),
+                title: const Text('Compartir App', style: TextStyle(color: Colors.white)),
+                subtitle: const Text('Envía el enlace oficial de descarga', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                onTap: () => Share.share('Descarga Apex VIP aquí: $_appsCatalogUrl'),
               ),
               ListTile(
                 leading: Icon(Icons.help_outline, color: color),
@@ -1039,7 +1030,6 @@ class SettingsTab extends StatelessWidget {
                 subtitle: const Text('Guía de batería por marca y soporte', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 onTap: () => _showHelpDialog(context, token, color),
               ),
-              // OCULTO v1.0: Conoce nuestras apps
             ],
           ),
         );
