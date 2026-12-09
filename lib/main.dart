@@ -541,7 +541,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         'Apex VIP',
                         style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
                       ),
-                      const Text('v1.1.0', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                      const Text('v$appCurrentVersion', style: TextStyle(color: Colors.grey, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -858,7 +858,7 @@ class SettingsTab extends StatelessWidget {
               label: const Text('Contactar soporte por WhatsApp', style: TextStyle(fontWeight: FontWeight.bold)),
               onPressed: () {
                 Navigator.pop(ctx);
-                openSupportWhatsApp('Hola, necesito ayuda con la app de Música. Mi token es: TKN-$token');
+               openSupportWhatsApp('Hola, necesito ayuda con Apex VIP. Mi token es: TKN-$token');
               },
             ),
           ],
