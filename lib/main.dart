@@ -13,6 +13,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -885,6 +886,130 @@ class SettingsTab extends StatelessWidget {
     );
   }
 
+  void _showFeedbackDialog(BuildContext context, String token, Color color) {
+    final controller = TextEditingController();
+    String selectedType = 'Sugerencia';
+    bool isSending = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          backgroundColor: const Color(0xFF1A1A1A),
+          title: const Text(
+            'Enviar comentarios',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                children: ['Sugerencia', 'Fallo', 'Otro'].map((type) {
+                  final selected = selectedType == type;
+                  return ChoiceChip(
+                    label: Text(type),
+                    selected: selected,
+                    selectedColor: color,
+                    backgroundColor: const Color(0xFF2A2A2A),
+                    labelStyle: TextStyle(
+                      color: selected ? Colors.black : Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    onSelected: isSending
+                        ? null
+                        : (_) => setState(() => selectedType = type),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                maxLines: 4,
+                maxLength: 500,
+                enabled: !isSending,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: 'Cuéntanos qué mejorar o qué falló...',
+                  hintStyle: const TextStyle(color: Colors.grey),
+                  filled: true,
+                  fillColor: const Color(0xFF121212),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSending ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancelar', style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: isSending
+                  ? null
+                  : () async {
+                      final text = controller.text.trim();
+                      if (text.isEmpty) return;
+                      setState(() => isSending = true);
+                      try {
+                        await FirebaseFirestore.instance
+                            .collection('comentarios')
+                            .add({
+                          'tipo': selectedType,
+                          'mensaje': text,
+                          'token': 'TKN-$token',
+                          'version': appCurrentVersion,
+                          'fecha': FieldValue.serverTimestamp(),
+                        });
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text('¡Gracias! Comentario enviado.'),
+                              backgroundColor: color,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) setState(() => isSending = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('No se pudo enviar. Verifica tu conexión.'),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: isSending
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.black,
+                      ),
+                    )
+                  : const Text('Enviar', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    ).whenComplete(() {
+      Future.delayed(const Duration(milliseconds: 500), controller.dispose);
+    });
+  }
+  
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Color>(
@@ -1047,7 +1172,14 @@ class SettingsTab extends StatelessWidget {
                 title: const Text('Centro de Ayuda', style: TextStyle(color: Colors.white)),
                 subtitle: const Text('Guía de batería por marca y soporte', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 onTap: () => _showHelpDialog(context, token, color),
+                ),
+                ListTile(
+                leading: Icon(Icons.feedback_outlined, color: color),
+                title: const Text('Enviar comentarios', style: TextStyle(color: Colors.white)),
+                subtitle: const Text('Reporta fallos o sugiere mejoras', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                onTap: () => _showFeedbackDialog(context, token, color),
               ),
+              
             ],
           ),
         );
