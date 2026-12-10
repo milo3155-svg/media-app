@@ -744,21 +744,39 @@ class SettingsTab extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1A1A1A),
-        title: const Text('Comparte por QR', textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                'assets/ojo_pirata.png',
+                width: 56,
+                height: 56,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Comparte por QR',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white),
+            ),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: QrImageView(
                 data: _appsCatalogUrl,
                 version: QrVersions.auto,
                 size: 200,
-                embeddedImage: const AssetImage('assets/ojo_pirata.png'),
-                embeddedImageStyle: const QrEmbeddedImageStyle(
-                  size: Size(44, 44),
-                ),
               ),
             ),
             const SizedBox(height: 12),
