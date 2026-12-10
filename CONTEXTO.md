@@ -1,46 +1,69 @@
-# CONTEXTO DEL PROYECTO — media-app (Apex VIP)
+# Contexto del Proyecto: Apex VIP (Centro Multimedia)
 
-## 1. Arquitectura y Entorno
-* **App cliente:** `media-app` (Flutter, compilación vía GitHub Actions con `flutter build apk --release`).
-* **Firma y CI/CD:** Keystore `apex-release.jks` convertido a Base64 en el secreto `KEYSTORE_BASE64` de GitHub Actions. Si cambia el certificado de firma respecto a una versión previa instalada, se debe desinstalar antes de instalar el nuevo APK.
-* **Panel administrador:** `the-apex-admin` (Mesa de Control).
-* **Base de datos en tiempo real:** Firebase / Cloud Firestore.
-  * Colección: `tokens` (documentos por ID numérico, ej. `9414`).
-  * Campos verificados: `musica` (bool), `creado` (Timestamp), `dias` (int).
-* **Almacenamiento local:** Hive (cajas: `auth`, `favorites`, `history`).
-* **Flujo de trabajo:** Edición directa en GitHub y compilación en la nube (dar siempre ruta exacta, nombre de archivo y líneas; evitar tecnicismos innecesarios y explicar cada paso de forma directa).
+## 1. Perfil y forma de trabajo
+- **Usuario:** Sin conocimientos de programación.
+- **Dispositivo principal:** Trabajo principalmente desde móvil (Google Pixel 10 Pro) y ocasionalmente en laptop para subir Releases.
+- **Instrucciones para la IA:** Dar indicaciones paso a paso (un solo paso a la vez), con verificaciones claras antes de avanzar al siguiente paso.
 
-## 2. Archivos Clave Verificados
-* `android/app/build.gradle`: Incluye `id "com.google.gms.google-services"` en el bloque `plugins`.
-* `lib/main.dart`: Inicializa `Firebase.initializeApp()`, `Hive.initFlutter()`, abre cajas `auth`, `favorites`, `history` y expone `audioHandler`.
-* `lib/screens/token_gate_screen.dart`:
-  * Normaliza tokens (`TKN-XXXX` o `XXXX`).
-  * Valida existencia, permiso `musica == true` y expiración (`creado` + `dias`).
-  * Escucha cambios en tiempo real mediante `StreamSubscription? _tokenSub` y `StreamBuilder`.
-  * Ejecuta `_logoutToken(reason)` llamando a `await audioHandler.stop()`, borrando token de Hive y expulsando a la pantalla de acceso restringido.
-* `lib/services/audio_handler.dart`: Incluye `@override Future<void> stop()` para cortar el audio al instante cuando se revoca el acceso o se apaga `musica`.
-* `docs/index.html` (GitHub Pages): Página web pública para enlaces/QR de invitación, lectura de código de referido en URL, descarga del APK, contacto de activación y Términos y Condiciones.
+## 2. Descripción de la App y Modelo de Negocio
+- **App:** Centro Multimedia en Flutter (Android) conectado a un servidor local **Jellyfin**.
+- **Control de acceso ("Mesa de Control"):** Los usuarios acceden mediante **Tokens** vinculados a su Android ID, autorizados manualmente tras recibir pago por WhatsApp (sin pagos automatizados dentro de la app).
+- **Funciones clave activas:**
+  - Validación de token y días restantes en pantalla de Ajustes.
+  - Aviso automático de "Nueva versión disponible" en Ajustes (compara la versión local contra Firestore).
+  - Personalización de color de tema, compartir app por enlace/QR y Centro de Ayuda.
+  - Buzón **"Enviar comentarios"** en Ajustes (guarda reportes/sugerencias directo en Firestore).
 
-## 3. Estado Verificado
-* Compilación del APK en verde en GitHub Actions y descarga verificada desde `Artifacts`.
-* Instalación limpia verificada en dispositivo tras desinstalar versión previa con firma distinta.
-* Conexión Firebase/Firestore operativa (`FirebaseOptions` resuelto).
-* Validación de acceso por token al iniciar la app y Kill Switch en tiempo real funcionando al desactivar `musica` o revocar el token.
-* Funciones principales probadas en uso real: reproducción, segundo plano, radio, favoritos, historial, cola, temporizador y cambio de color.
+## 3. Infraestructura y Repositorio
+- **Repositorio GitHub:** `milo3155-svg/media-app` (rama principal: `main`).
+- **Compilación (CI/CD):** GitHub Actions compila y firma automáticamente el APK de Android (usando keystore en base64 en Secrets) cada vez que se hace commit en `main`. El archivo generado se descarga desde `Actions` > `Artifacts` > `Apex-VIP-App` (`app-release.apk`).
+- **Distribución de APK:** GitHub Releases. El archivo siempre se renombra a **`Apex.VIP.apk`** antes de subirlo al Release.
+- **Portal de descarga web:** GitHub Pages servido desde `docs/index.html`.
+- **Base de datos:** Firebase Cloud Firestore (Proyecto: **The Apex**, base de datos `(default)`).
 
-## 4. Pendientes Activos y Próximos Pasos
-1. **Página de destino para QR y enlaces:** Publicar `docs/index.html` en GitHub Pages para eliminar los errores 404 al abrir enlaces o escanear QR.
-2. **Limpieza de marca:** Reemplazar todas las apariciones residuales de "Spotify" / "Apex VIP" por el nombre definitivo de la app.
-3. **Navegación y legales:** Eliminar el elemento `Ajustes` duplicado en el menú lateral y exponer los Términos y Condiciones de forma accesible (en la app y/o en la web).
-4. **Línea para Mesa de Control:** Conseguir un número telefónico adicional (eSIM o línea dedicada) para separar la atención de clientes, pagos manuales y activación de tokens por WhatsApp de la línea personal (registrar número, operador y fecha al obtenerlo).
+## 4. Estado Actual (Última liberación)
+- **Versión actual:** `1.1.1`
+- **Build number (pubspec):** `1.1.1+3`
+- **Tag en GitHub Releases:** `v1.1.1`
+- **Enlace de descarga actual en `docs/index.html`:**
+  `https://github.com/milo3155-svg/media-app/releases/download/v1.1.1/Apex.VIP.apk`
 
-5. 1. **User Intent**: Finalizar y lanzar el APK "Apex VIP" (v1.1.0), corrigiendo el 404 del QR y enlace de compartir en Ajustes.
-2. **Key Information**:
-   - Repositorio / ruta web: `https://milo3155-svg.github.io/media-app/` (con código de referido activo de ejemplo `TKN-5928`).
-   - Archivos clave: `lib/screens/token_gate_screen.dart` y `lib/main.dart`.
-   - Workflow de compilación: `Compilador Apex (Android)` (también corre `pages build and deployment` en `main`).
-3. **Progress**:
-   - `token_gate_screen.dart` limpio con versión `1.1.0`, `remoteVersionNotifier` y `updateUrlNotifier` apuntando a `https://milo3155-svg.github.io/media-app/`.
-   - Errores de llaves y `Drawer` en `lib/main.dart` resueltos; `Compilador Apex (Android)` compiló en verde.
-   - Validado en teléfono: Términos y Condiciones abren en la web y la reproducción de pista descargada funciona en modo avión.
-4. **Active Context**: Pendiente ubicar y unificar la URL del QR y del botón de compartir en Ajustes hacia `https://milo3155-svg.github.io/media-app/` para eliminar el 404 y volver a compilar el APK.
+## 5. Archivos clave para actualizaciones
+1. `lib/screens/token_gate_screen.dart` (línea 9):
+   - Contiene `const String appCurrentVersion = '1.1.1';` (controla si aparece el aviso de actualización en la app).
+2. `pubspec.yaml`:
+   - Contiene `version: 1.1.1+3` (siempre incrementar el número después del `+` para que Android permita instalar encima sin borrar datos ni el token).
+3. `docs/index.html` (línea 93):
+   - Contiene el enlace directo al APK del último Release en el botón de descarga.
+
+## 6. Estructura y Reglas de Firestore
+### Colecciones:
+- **`tokens`**: Documentos con los tokens de clientes y su estado/vigencia.
+- **`config` > documento `app`**:
+  - `version` (string): `"1.1.1"` (versión más reciente publicada; si es distinta a `appCurrentVersion` en la app, muestra el banner de actualización).
+  - `updateUrl` (string): URL del portal de descarga.
+  - `whatsapp` (string): Número de contacto para soporte/pagos.
+- **`comentarios`**: Recibe los mensajes enviados desde la app con los campos: `fecha` (timestamp), `mensaje` (string), `tipo` (string), `token` (string), `version` (string).
+
+### Reglas de seguridad activas:
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /tokens/{tokenId} {
+      allow read, update: if true;
+      allow create, delete: if true;
+    }
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    match /comentarios/{commentId} {
+      allow create: if true;
+      allow read, update, delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
