@@ -6,7 +6,7 @@ import 'package:android_id/android_id.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../main.dart';
 
-const String appCurrentVersion = '1.1.0';
+const String appCurrentVersion = '1.1.1';
 
 final ValueNotifier<bool> canDownloadNotifier = ValueNotifier<bool>(false);
 final ValueNotifier<String?> activeTokenNotifier = ValueNotifier<String?>(null);
