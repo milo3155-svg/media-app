@@ -30,14 +30,8 @@ class PoTokenService {
 
 static Future<Uri?> _extractFromWebView(String videoId) async {
     final completer = Completer<void>();
-    String? foundPot;
-    String? foundVisitor;
     Uri? directAudioUri;
-    Uri? fallbackMediaUri;
-    String lastUrl = 'none';
-    int reqCount = 0;
-    int gvCount = 0;
-    final List<String> gvDebug = [];
+    String debugInfo = 'timeout';
 
     HeadlessInAppWebView? headlessWebView;
     headlessWebView = HeadlessInAppWebView(
@@ -49,68 +43,62 @@ static Future<Uri?> _extractFromWebView(String videoId) async {
         javaScriptEnabled: true,
         domStorageEnabled: true,
         databaseEnabled: true,
-        mediaPlaybackRequiresUserGesture: false,
+        mediaPlaybackRequiresUserGesture: true,
         userAgent: _mobileUserAgent,
       ),
-      shouldInterceptRequest: (controller, request) async {
-        reqCount++;
-        final uri = request.url;
-        if (uri.host.contains('googlevideo.com') &&
-            uri.path.contains('videoplayback')) {
-          gvCount++;
-          final pot = uri.queryParameters['pot'];
-          final mime = uri.queryParameters['mime'] ?? '';
-          final itag = uri.queryParameters['itag'] ?? '';
-          gvDebug.add('$itag:$mime');
-
-          if (pot != null && pot.isNotEmpty && foundPot == null) {
-            foundPot = pot;
-          }
-
-          if (mime.startsWith('audio/') && directAudioUri == null) {
-            directAudioUri = _cleanDirectAudioUri(uri);
-          } else if (fallbackMediaUri == null &&
-              (mime.startsWith('video/') || itag == '18')) {
-            fallbackMediaUri = _cleanDirectAudioUri(uri);
-          }
-
-          if (foundPot != null ||
-              directAudioUri != null ||
-              fallbackMediaUri != null) {
-            try {
-              final vd = await controller.evaluateJavascript(
-                source:
-                    "window.ytcfg ? (window.ytcfg.get('VISITOR_DATA') || '') : ''",
-              );
-              if (vd is String && vd.isNotEmpty) {
-                foundVisitor = vd;
-              }
-            } catch (_) {}
-            if (!completer.isCompleted) completer.complete();
-          }
-        }
-        return null;
-      },
       onLoadStop: (controller, url) async {
-        lastUrl = url?.host ?? 'unknown';
         try {
-          await controller.evaluateJavascript(
+          final raw = await controller.evaluateJavascript(
             source: """
-              const muteAll = () => {
-                document.querySelectorAll('video, audio').forEach(el => {
-                  el.muted = true;
-                  el.volume = 0;
+              (() => {
+                const pr = window.ytInitialPlayerResponse;
+                if (!pr) return JSON.stringify({err: 'no_pr'});
+                const sd = pr.streamingData || {};
+                const adaptive = sd.adaptiveFormats || [];
+                const formats = sd.formats || [];
+                let bestAudio = null;
+                for (const f of adaptive) {
+                  if (f.url && f.mimeType && f.mimeType.startsWith('audio/')) {
+                    if (!bestAudio || (f.bitrate || 0) > (bestAudio.bitrate || 0)) {
+                      bestAudio = f;
+                    }
+                  }
+                }
+                if (bestAudio && bestAudio.url) {
+                  return JSON.stringify({url: bestAudio.url});
+                }
+                for (const f of formats) {
+                  if (f.url) {
+                    return JSON.stringify({url: f.url});
+                  }
+                }
+                if (sd.hlsManifestUrl) {
+                  return JSON.stringify({url: sd.hlsManifestUrl});
+                }
+                return JSON.stringify({
+                  err: 'no_url',
+                  a: adaptive.length,
+                  f: formats.length,
+                  c: adaptive.filter(x => x.signatureCipher).length
                 });
-              };
-              muteAll();
-              const btn = document.querySelector('button.ytp-large-play-button, button[aria-label*="Play"], button[aria-label*="Reproducir"], .ytp-play-button');
-              if (btn) btn.click();
-              const v = document.querySelector('video');
-              if (v) { v.muted = true; v.volume = 0; v.play().catch(()=>{}); }
-              setInterval(muteAll, 250);
+              })();
             """,
           );
-        } catch (_) {}
+
+          if (raw is String && raw.isNotEmpty) {
+            final parsed = jsonDecode(raw) as Map<String, dynamic>;
+            final foundUrl = parsed['url']?.toString();
+            if (foundUrl != null && foundUrl.isNotEmpty) {
+              directAudioUri = Uri.parse(foundUrl);
+            } else {
+              debugInfo = raw;
+            }
+            if (!completer.isCompleted) completer.complete();
+          }
+        } catch (e) {
+          debugInfo = 'js_err:$e';
+          if (!completer.isCompleted) completer.complete();
+        }
       },
     );
 
@@ -122,22 +110,9 @@ static Future<Uri?> _extractFromWebView(String videoId) async {
       await headlessWebView.dispose();
     }
 
-    if (foundPot != null && foundPot!.isNotEmpty) {
-      _cachedPoToken = foundPot;
-      _cachedVisitorData = foundVisitor ?? '';
-      _cacheTime = DateTime.now();
-    }
-
     if (directAudioUri != null) return directAudioUri;
-    if (fallbackMediaUri != null) return fallbackMediaUri;
 
-    if (foundPot == null || foundPot!.isEmpty) {
-      throw Exception(
-        'Sin audio/POT (host=$lastUrl req=$reqCount gv=$gvCount tipos=${gvDebug.join(",")})',
-      );
-    }
-
-    return null;
+    throw Exception('PR sin URL ($debugInfo)');
   }
 
   static Future<Uri> getAudioStreamUri(String videoId) async {
