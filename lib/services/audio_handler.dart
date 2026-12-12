@@ -83,6 +83,38 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         _onTrackFinished();
       }
     });
+    _player.playerStateStream.listen((playerState) {
+      if (_isExtracting) return;
+      final completed = playerState.processingState == ProcessingState.completed;
+      final playing = playerState.playing && !completed;
+      playbackState.add(playbackState.value.copyWith(
+        controls: [
+          MediaControl.skipToPrevious,
+          if (playing) MediaControl.pause else MediaControl.play,
+          MediaControl.skipToNext,
+        ],
+        systemActions: const {
+          MediaAction.seek,
+          MediaAction.seekForward,
+          MediaAction.seekBackward,
+          MediaAction.play,
+          MediaAction.pause,
+          MediaAction.playPause,
+        },
+        androidCompactActionIndices: const [0, 1, 2],
+        processingState: const {
+          ProcessingState.idle: AudioProcessingState.idle,
+          ProcessingState.loading: AudioProcessingState.loading,
+          ProcessingState.buffering: AudioProcessingState.buffering,
+          ProcessingState.ready: AudioProcessingState.ready,
+          ProcessingState.completed: AudioProcessingState.completed,
+        }[playerState.processingState]!,
+        playing: playing,
+        updatePosition: _player.position,
+        bufferedPosition: _player.bufferedPosition,
+        speed: _player.speed,
+      ));
+    });
     _player.positionStream.listen((pos) {
       if (_isExtracting || _isTransitioning || !_player.playing) return;
       if (_player.processingState != ProcessingState.ready) return;
