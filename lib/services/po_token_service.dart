@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:http/http.dart' as http;
 
@@ -23,21 +24,28 @@ class PoTokenService {
     final completer = Completer<void>();
     String? foundPot;
     String? foundVisitor;
+    String lastUrl = 'none';
+    int reqCount = 0;
+    int gvCount = 0;
 
     HeadlessInAppWebView? headlessWebView;
     headlessWebView = HeadlessInAppWebView(
+      initialSize: const Size(400, 700),
       initialUrlRequest: URLRequest(
         url: WebUri('https://m.youtube.com/watch?v=$videoId'),
       ),
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: true,
+        domStorageEnabled: true,
+        databaseEnabled: true,
         mediaPlaybackRequiresUserGesture: false,
         userAgent: _mobileUserAgent,
       ),
       shouldInterceptRequest: (controller, request) async {
+        reqCount++;
         final uri = request.url;
-        if (uri.host.contains('googlevideo.com') &&
-            uri.path.contains('videoplayback')) {
+        if (uri.host.contains('googlevideo.com')) {
+          gvCount++;
           final pot = uri.queryParameters['pot'];
           if (pot != null && pot.isNotEmpty && foundPot == null) {
             foundPot = pot;
@@ -56,6 +64,7 @@ class PoTokenService {
         return null;
       },
       onLoadStop: (controller, url) async {
+        lastUrl = url?.host ?? 'unknown';
         try {
           final vd = await controller.evaluateJavascript(
             source:
@@ -65,8 +74,12 @@ class PoTokenService {
             foundVisitor = vd;
           }
           await controller.evaluateJavascript(
-            source:
-                "const v = document.querySelector('video'); if (v) { v.muted = true; v.play().catch(()=>{}); }",
+            source: """
+              const btn = document.querySelector('button.ytp-large-play-button, button[aria-label*="Play"], button[aria-label*="Reproducir"], .ytp-play-button');
+              if (btn) btn.click();
+              const v = document.querySelector('video');
+              if (v) { v.muted = true; v.play().catch(()=>{}); }
+            """,
           );
         } catch (_) {}
       },
@@ -74,14 +87,14 @@ class PoTokenService {
 
     try {
       await headlessWebView.run();
-      await completer.future.timeout(const Duration(seconds: 18));
+      await completer.future.timeout(const Duration(seconds: 20));
     } catch (_) {
     } finally {
       await headlessWebView.dispose();
     }
 
     if (foundPot == null || foundPot!.isEmpty) {
-      throw Exception('No se pudo obtener PO Token desde WebView');
+      throw Exception('Sin POT (host=$lastUrl req=$reqCount gv=$gvCount)');
     }
 
     _cachedPoToken = foundPot;
