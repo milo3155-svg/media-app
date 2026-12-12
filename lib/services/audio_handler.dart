@@ -817,9 +817,7 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
           await _player.setAudioSource(source).timeout(const Duration(seconds: 15));
         } catch (_) {
           if (requestId != _playRequestId) return;
-          final Uri fallbackUrl = manifest.muxed.isNotEmpty
-              ? manifest.muxed.withHighestBitrate().url
-              : primaryUrl;
+          final Uri fallbackUrl = primaryUrl;
           final fallbackSource = AudioSource.uri(fallbackUrl, tag: item);
           await _player.setAudioSource(fallbackSource).timeout(const Duration(seconds: 15));
         }
