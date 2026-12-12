@@ -809,14 +809,14 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       if (requestId != _playRequestId) return;
       final yt = YoutubeExplode();
       try {
-        final manifest = await yt.videos.streamsClient
+       final manifest = await yt.videos.streamsClient
             .getManifest(
               item.id,
               ytClients: [
                 YoutubeApiClient.androidVr,
-                YoutubeApiClient.ios,
-                YoutubeApiClient.safari,
+                YoutubeApiClient.tv,
               ],
+              requireWatchPage: false,
             )
             .timeout(const Duration(seconds: 15));
         if (requestId != _playRequestId) return;
