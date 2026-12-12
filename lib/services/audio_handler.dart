@@ -861,7 +861,8 @@ final Uri primaryUrl = manifest.audioOnly.isNotEmpty
     if (requestId != _playRequestId) return;
     _isExtracting = false;
     print("Playback Error: $lastError");
-    mediaItem.add(item.copyWith(artist: 'ERR: $lastError'));
+   final errMsg = lastError.toString().split('Reason:').last.replaceAll('\n', ' ').trim();
+    mediaItem.add(item.copyWith(title: 'ERR: $errMsg', artist: '$lastError'.replaceAll('\n', ' ')));
     playbackState.add(playbackState.value.copyWith(
       processingState: AudioProcessingState.error,
       playing: false,
