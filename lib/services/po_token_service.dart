@@ -28,14 +28,16 @@ class PoTokenService {
     return uri.replace(queryParameters: params);
   }
 
-  static Future<Uri?> _extractFromWebView(String videoId) async {
+static Future<Uri?> _extractFromWebView(String videoId) async {
     final completer = Completer<void>();
     String? foundPot;
     String? foundVisitor;
     Uri? directAudioUri;
+    Uri? fallbackMediaUri;
     String lastUrl = 'none';
     int reqCount = 0;
     int gvCount = 0;
+    final List<String> gvDebug = [];
 
     HeadlessInAppWebView? headlessWebView;
     headlessWebView = HeadlessInAppWebView(
@@ -58,6 +60,8 @@ class PoTokenService {
           gvCount++;
           final pot = uri.queryParameters['pot'];
           final mime = uri.queryParameters['mime'] ?? '';
+          final itag = uri.queryParameters['itag'] ?? '';
+          gvDebug.add('$itag:$mime');
 
           if (pot != null && pot.isNotEmpty && foundPot == null) {
             foundPot = pot;
@@ -65,9 +69,14 @@ class PoTokenService {
 
           if (mime.startsWith('audio/') && directAudioUri == null) {
             directAudioUri = _cleanDirectAudioUri(uri);
+          } else if (fallbackMediaUri == null &&
+              (mime.startsWith('video/') || itag == '18')) {
+            fallbackMediaUri = _cleanDirectAudioUri(uri);
           }
 
-          if (foundPot != null || directAudioUri != null) {
+          if (foundPot != null ||
+              directAudioUri != null ||
+              fallbackMediaUri != null) {
             try {
               final vd = await controller.evaluateJavascript(
                 source:
@@ -119,12 +128,13 @@ class PoTokenService {
       _cacheTime = DateTime.now();
     }
 
-    if (directAudioUri != null) {
-      return directAudioUri;
-    }
+    if (directAudioUri != null) return directAudioUri;
+    if (fallbackMediaUri != null) return fallbackMediaUri;
 
     if (foundPot == null || foundPot!.isEmpty) {
-      throw Exception('Sin audio/POT (host=$lastUrl req=$reqCount gv=$gvCount)');
+      throw Exception(
+        'Sin audio/POT (host=$lastUrl req=$reqCount gv=$gvCount tipos=${gvDebug.join(",")})',
+      );
     }
 
     return null;
