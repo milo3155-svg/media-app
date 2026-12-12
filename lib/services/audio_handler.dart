@@ -8,6 +8,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'download_service.dart';
+import 'po_token_service.dart';
 
 Future<void> globalPlay(MediaItem item, MyAudioHandler handler) async {
   await handler.updateQueue([item]);
@@ -809,22 +810,8 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       if (requestId != _playRequestId) return;
       final yt = YoutubeExplode();
       try {
-       final manifest = await yt.videos.streamsClient
-            .getManifest(
-              item.id,
-              ytClients: [
-                YoutubeApiClient.ios,
-                YoutubeApiClient.androidVr,
-              ],
-              requireWatchPage: false,
-            )
-            .timeout(const Duration(seconds: 15));
+       final Uri primaryUrl = await PoTokenService.getAudioStreamUri(item.id);
         if (requestId != _playRequestId) return;
-
-final Uri primaryUrl = manifest.audioOnly.isNotEmpty
-            ? manifest.audioOnly.withHighestBitrate().url
-            : manifest.muxed.withHighestBitrate().url;
-
         try {
           final source = AudioSource.uri(primaryUrl, tag: item);
           await _player.setAudioSource(source).timeout(const Duration(seconds: 15));
