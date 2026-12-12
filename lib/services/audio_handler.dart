@@ -864,6 +864,19 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         }
         if (requestId != _playRequestId) return;
         unawaited(_player.play());
+        playbackState.add(playbackState.value.copyWith(
+          controls: [
+            MediaControl.skipToPrevious,
+            MediaControl.pause,
+            MediaControl.skipToNext,
+          ],
+          androidCompactActionIndices: const [0, 1, 2],
+          processingState: AudioProcessingState.ready,
+          playing: true,
+          updatePosition: _player.position,
+          bufferedPosition: _player.bufferedPosition,
+          speed: _player.speed,
+        ));
         return;
       } catch (e) {
         lastError = e;
