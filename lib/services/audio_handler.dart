@@ -813,8 +813,10 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
             .getManifest(
               item.id,
               ytClients: [
+                ytClients: [
+                YoutubeApiClient.ios,
                 YoutubeApiClient.androidVr,
-                YoutubeApiClient.tv,
+              ],
               ],
               requireWatchPage: false,
             )
