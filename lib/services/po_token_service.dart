@@ -18,12 +18,21 @@ class PoTokenService {
       _cacheTime != null &&
       DateTime.now().difference(_cacheTime!).inMinutes < 25;
 
-  static Future<void> _ensurePoToken(String videoId) async {
-    if (_hasValidCache) return;
+  static Uri _cleanDirectAudioUri(Uri uri) {
+    final params = Map<String, String>.from(uri.queryParameters);
+    params.remove('range');
+    params.remove('rn');
+    params.remove('rbuf');
+    params.remove('ump');
+    params.remove('srfvp');
+    return uri.replace(queryParameters: params);
+  }
 
+  static Future<Uri?> _extractFromWebView(String videoId) async {
     final completer = Completer<void>();
     String? foundPot;
     String? foundVisitor;
+    Uri? directAudioUri;
     String lastUrl = 'none';
     int reqCount = 0;
     int gvCount = 0;
@@ -44,11 +53,21 @@ class PoTokenService {
       shouldInterceptRequest: (controller, request) async {
         reqCount++;
         final uri = request.url;
-        if (uri.host.contains('googlevideo.com')) {
+        if (uri.host.contains('googlevideo.com') &&
+            uri.path.contains('videoplayback')) {
           gvCount++;
           final pot = uri.queryParameters['pot'];
+          final mime = uri.queryParameters['mime'] ?? '';
+
           if (pot != null && pot.isNotEmpty && foundPot == null) {
             foundPot = pot;
+          }
+
+          if (mime.startsWith('audio/') && directAudioUri == null) {
+            directAudioUri = _cleanDirectAudioUri(uri);
+          }
+
+          if (foundPot != null || directAudioUri != null) {
             try {
               final vd = await controller.evaluateJavascript(
                 source:
@@ -66,19 +85,20 @@ class PoTokenService {
       onLoadStop: (controller, url) async {
         lastUrl = url?.host ?? 'unknown';
         try {
-          final vd = await controller.evaluateJavascript(
-            source:
-                "window.ytcfg ? (window.ytcfg.get('VISITOR_DATA') || '') : ''",
-          );
-          if (vd is String && vd.isNotEmpty) {
-            foundVisitor = vd;
-          }
           await controller.evaluateJavascript(
             source: """
+              const muteAll = () => {
+                document.querySelectorAll('video, audio').forEach(el => {
+                  el.muted = true;
+                  el.volume = 0;
+                });
+              };
+              muteAll();
               const btn = document.querySelector('button.ytp-large-play-button, button[aria-label*="Play"], button[aria-label*="Reproducir"], .ytp-play-button');
               if (btn) btn.click();
               const v = document.querySelector('video');
-              if (v) { v.muted = true; v.play().catch(()=>{}); }
+              if (v) { v.muted = true; v.volume = 0; v.play().catch(()=>{}); }
+              setInterval(muteAll, 250);
             """,
           );
         } catch (_) {}
@@ -87,23 +107,36 @@ class PoTokenService {
 
     try {
       await headlessWebView.run();
-      await completer.future.timeout(const Duration(seconds: 20));
+      await completer.future.timeout(const Duration(seconds: 15));
     } catch (_) {
     } finally {
       await headlessWebView.dispose();
     }
 
-    if (foundPot == null || foundPot!.isEmpty) {
-      throw Exception('Sin POT (host=$lastUrl req=$reqCount gv=$gvCount)');
+    if (foundPot != null && foundPot!.isNotEmpty) {
+      _cachedPoToken = foundPot;
+      _cachedVisitorData = foundVisitor ?? '';
+      _cacheTime = DateTime.now();
     }
 
-    _cachedPoToken = foundPot;
-    _cachedVisitorData = foundVisitor ?? '';
-    _cacheTime = DateTime.now();
+    if (directAudioUri != null) {
+      return directAudioUri;
+    }
+
+    if (foundPot == null || foundPot!.isEmpty) {
+      throw Exception('Sin audio/POT (host=$lastUrl req=$reqCount gv=$gvCount)');
+    }
+
+    return null;
   }
 
   static Future<Uri> getAudioStreamUri(String videoId) async {
-    await _ensurePoToken(videoId);
+    if (!_hasValidCache) {
+      final directUri = await _extractFromWebView(videoId);
+      if (directUri != null) {
+        return directUri;
+      }
+    }
 
     final response = await http
         .post(
