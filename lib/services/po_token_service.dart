@@ -9,8 +9,7 @@ class PoTokenService {
             videoId,
             ytClients: [
               YoutubeApiClient.safari,
-              YoutubeApiClient.androidVr,
-              YoutubeApiClient.ios,
+            
             ],
           )
           .timeout(const Duration(seconds: 15));
