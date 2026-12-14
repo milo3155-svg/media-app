@@ -4,17 +4,28 @@ class PoTokenService {
   static Future<Uri> getAudioStreamUri(String videoId) async {
     final yt = YoutubeExplode();
     try {
-      final manifest = await yt.videos.streamsClient
-          .getManifest(videoId)
+      final manifest = await yt.videos.streams
+          .getManifest(
+            videoId,
+            ytClients: [
+              YoutubeApiClient.safari,
+              YoutubeApiClient.androidVr,
+              YoutubeApiClient.ios,
+            ],
+          )
           .timeout(const Duration(seconds: 15));
 
-      final audioStreams = manifest.audioOnly;
-      if (audioStreams.isEmpty) {
-        throw Exception('Sin audioOnly en manifest');
+      if (manifest.audioOnly.isNotEmpty) {
+        return manifest.audioOnly.withHighestBitrate().url;
+      }
+      if (manifest.muxed.isNotEmpty) {
+        return manifest.muxed.withHighestBitrate().url;
+      }
+      if (manifest.hls.isNotEmpty) {
+        return manifest.hls.first.url;
       }
 
-      final best = audioStreams.withHighestBitrate();
-      return best.url;
+      throw Exception('Manifest vacío (sin audio/muxed/hls)');
     } finally {
       yt.close();
     }
