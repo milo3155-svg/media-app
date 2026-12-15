@@ -45,13 +45,23 @@ class MainActivity : AudioServiceActivity() {
                         val bestAudio = streamInfo.audioStreams
                             .filter { it.content.isNotBlank() }
                             .maxByOrNull { it.averageBitrate }
+                        val fallbackVideo = streamInfo.videoStreams
+                            .firstOrNull { it.content.isNotBlank() }
 
                         val audioUrl = bestAudio?.content
+                            ?: fallbackVideo?.content
+                            ?: streamInfo.hlsUrl.takeIf { !it.isNullOrBlank() }
+
                         runOnUiThread {
                             if (!audioUrl.isNullOrBlank()) {
                                 result.success(audioUrl)
                             } else {
-                                result.error("NO_AUDIO", "No se encontraron streams de audio", null)
+                                val errs = streamInfo.errors.joinToString(" | ") { it.message ?: it.toString() }
+                                result.error(
+                                    "NO_AUDIO",
+                                    "audio=${streamInfo.audioStreams.size}, video=${streamInfo.videoStreams.size}, errs=$errs",
+                                    null
+                                )
                             }
                         }
                     } catch (e: Exception) {
