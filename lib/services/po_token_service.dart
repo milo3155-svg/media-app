@@ -8,6 +8,7 @@ class PoTokenService {
     final completer = Completer<Uri>();
     HeadlessInAppWebView? webView;
     String lastUrl = 'sin cargar';
+    String lastGvInfo = 'ninguno';
     int gvCount = 0;
 
     try {
@@ -46,16 +47,21 @@ class PoTokenService {
           final url = request.url.toString();
           if (url.contains('googlevideo.com/videoplayback')) {
             gvCount++;
-            final isAudio = url.contains('mime=audio') ||
-                url.contains('mime%3Daudio') ||
-                url.contains('itag=18');
-            if (isAudio) {
+            final parsed = Uri.parse(url);
+            final itag = parsed.queryParameters['itag'] ?? 'none';
+            final mime = parsed.queryParameters['mime'] ?? 'none';
+            lastGvInfo = 'itag=$itag,mime=$mime';
+
+            final isVideoOnly =
+                mime.startsWith('video') && itag != '18' && itag != '22';
+
+            if (!isVideoOnly) {
               if (!completer.isCompleted) {
-                final parsed = Uri.parse(url);
-                final cleanParams = Map<String, String>.from(parsed.queryParameters)
-                  ..remove('range')
-                  ..remove('rn')
-                  ..remove('rbuf');
+                final cleanParams =
+                    Map<String, String>.from(parsed.queryParameters)
+                      ..remove('range')
+                      ..remove('rn')
+                      ..remove('rbuf');
                 completer.complete(parsed.replace(queryParameters: cleanParams));
               }
               return WebResourceResponse(data: Uint8List(0));
@@ -69,7 +75,7 @@ class PoTokenService {
       return await completer.future.timeout(
         const Duration(seconds: 20),
         onTimeout: () => throw Exception(
-          'Timeout (gv:$gvCount | url:$lastUrl)',
+          'Timeout (gv:$gvCount | $lastGvInfo | $lastUrl)',
         ),
       );
     } finally {
