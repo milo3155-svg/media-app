@@ -85,9 +85,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.0.4'
-    implementation 'com.github.TeamNewPipe:NewPipeExtractor:dev-SNAPSHOT'
+    implementation('com.github.TeamNewPipe:NewPipeExtractor:dev-SNAPSHOT') {
+        exclude group: 'com.google.protobuf', module: 'protobuf-javalite'
+    }
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-}
-configurations.all {
-    exclude group: 'com.google.firebase', module: 'protolite-well-known-types'
 }
