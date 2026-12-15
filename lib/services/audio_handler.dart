@@ -844,13 +844,18 @@ class MyAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       try {
        final Uri primaryUrl = await PoTokenService.getAudioStreamUri(item.id);
         if (requestId != _playRequestId) return;
+        const headers = {
+          'User-Agent':
+              'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+          'Origin': 'https://m.youtube.com',
+          'Referer': 'https://m.youtube.com/',
+        };
         try {
-          final source = AudioSource.uri(primaryUrl, tag: item);
+          final source = AudioSource.uri(primaryUrl, tag: item, headers: headers);
           await _player.setAudioSource(source).timeout(const Duration(seconds: 15));
         } catch (_) {
           if (requestId != _playRequestId) return;
-          final Uri fallbackUrl = primaryUrl;
-          final fallbackSource = AudioSource.uri(fallbackUrl, tag: item);
+          final fallbackSource = AudioSource.uri(primaryUrl, tag: item, headers: headers);
           await _player.setAudioSource(fallbackSource).timeout(const Duration(seconds: 15));
         }
 
