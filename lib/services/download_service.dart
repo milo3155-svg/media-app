@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:audio_service/audio_service.dart';
-import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class DownloadService {
+  static const MethodChannel _channel =
+      MethodChannel('com.example.media_app/newpipe');
+
   static final ValueNotifier<dynamic> progressMap =
       ValueNotifier<dynamic>(<String, double>{});
 
@@ -40,7 +43,6 @@ class DownloadService {
     if (isDownloaded(item.id)) return true;
 
     _updateProgress(item.id, 0.02);
-    final yt = YoutubeExplode();
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     IOSink? sink;
     File? targetFile;
@@ -53,29 +55,31 @@ class DownloadService {
         audioDir.createSync(recursive: true);
       }
 
-      final manifest = await yt.videos.streamsClient
-          .getManifest(item.id)
-          .timeout(const Duration(seconds: 20));
+      final audioUrl = await _channel.invokeMethod<String>(
+        'getAudioUrl',
+        {'videoId': item.id},
+      ).timeout(const Duration(seconds: 25));
 
-      final streamInfo = manifest.muxed.isNotEmpty
-          ? manifest.muxed.withHighestBitrate()
-          : manifest.audioOnly.withHighestBitrate();
+      if (audioUrl == null || audioUrl.isEmpty) {
+        throw Exception('URL de audio vacía');
+      }
 
-      final ext = streamInfo.container.name;
-      targetFile = File('${audioDir.path}/${item.id}.$ext');
-      sink = targetFile.openWrite();
-
-      final req = await client.getUrl(streamInfo.url);
+      final req = await client.getUrl(Uri.parse(audioUrl));
       req.headers.set(
         HttpHeaders.userAgentHeader,
-        'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0',
       );
       final res = await req.close().timeout(const Duration(seconds: 20));
       if (res.statusCode < 200 || res.statusCode >= 300) {
         throw Exception('HTTP ${res.statusCode}');
       }
 
-      final totalBytes = res.contentLength > 0 ? res.contentLength : streamInfo.size.totalBytes;
+      final mime = res.headers.contentType?.mimeType.toLowerCase() ?? '';
+      final ext = mime.contains('webm') ? 'webm' : 'm4a';
+      targetFile = File('${audioDir.path}/${item.id}.$ext');
+      sink = targetFile.openWrite();
+
+      final totalBytes = res.contentLength;
       int receivedBytes = 0;
 
       await for (final chunk in res.timeout(const Duration(seconds: 20))) {
@@ -115,7 +119,6 @@ class DownloadService {
       return false;
     } finally {
       client.close(force: true);
-      yt.close();
     }
   }
 
